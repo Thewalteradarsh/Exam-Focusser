@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Exam Focusser</string>
+    <string name="accessibility_service_label">Exam Focusser Shield</string>
+    <string name="accessibility_service_description">Detects blocked distracting apps, short-form video feeds (Shorts, Reels, Spotlight), non-study YouTube channels, distracting websites, and tamper attempts during active focus sessions. All inspection happens locally on-device with zero network collection.</string>
+    <string name="notification_listener_label">Exam Focusser Silent Focus</string>
+    <string name="device_admin_label">Exam Focusser Anti-Bypass Guard</string>
+    <string name="device_admin_description">Protects Exam Focusser against accidental uninstallation during active Strict Mode focus sessions.</string>
+</resources>
