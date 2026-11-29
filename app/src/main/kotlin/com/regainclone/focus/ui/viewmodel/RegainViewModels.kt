@@ -18,12 +18,13 @@ import com.regainclone.focus.domain.model.PermissionIssueType
 import com.regainclone.focus.domain.model.RoomsDashboard
 import com.regainclone.focus.domain.model.SystemHealthStatus
 import com.regainclone.focus.domain.model.TimerMode
+import com.regainclone.focus.domain.model.StudyAssistantPlan
+import com.regainclone.focus.domain.model.StudyBlockStyle
 import com.regainclone.focus.domain.model.UiState
 import com.regainclone.focus.domain.model.WebsiteRule
 import com.regainclone.focus.domain.model.WhitelistedChannel
 import com.regainclone.focus.service.FocusAccessibilityService
 import com.regainclone.focus.service.FocusTimerService
-import com.regainclone.focus.ui.screens.assistant.StudyBlockStyle
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -323,36 +324,58 @@ class HomeViewModel(
         }
     }
 
-    fun applyStudyAssistantPlan(
-        goal: String,
-        tag: String,
-        dailyMinutes: Int,
-        style: StudyBlockStyle,
-        startNow: Boolean
-    ) {
+    fun applyStudyAssistantPlan(plan: StudyAssistantPlan) {
         viewModelScope.launch {
-            val cleanGoal = goal.trim().ifBlank { "Study" }
-            val cleanTag = tag.trim().ifBlank { "Study" }
-            val safeDaily = dailyMinutes.coerceIn(15, 360)
-            val blockFocusMin = when (style) {
+            val cleanGoal = plan.goal.trim().ifBlank { "Study" }
+            val cleanTag = plan.tag.trim().ifBlank { "Study" }
+            val safeDaily = plan.dailyMinutes.coerceIn(15, 600)
+            val blockFocusMin = when (plan.style) {
                 StudyBlockStyle.POMODORO_25 -> 25
                 StudyBlockStyle.DEEP_50 -> 50
                 StudyBlockStyle.CUSTOM_COUNTDOWN -> safeDaily.coerceAtMost(240)
             }
-            val shortBreakMin = if (style == StudyBlockStyle.DEEP_50) 10 else 5
-            val mode = if (style == StudyBlockStyle.CUSTOM_COUNTDOWN) TimerMode.COUNTDOWN else TimerMode.POMODORO
+            val shortBreakMin = if (plan.style == StudyBlockStyle.DEEP_50) 10 else 5
+            val mode = if (plan.style == StudyBlockStyle.CUSTOM_COUNTDOWN) TimerMode.COUNTDOWN else TimerMode.POMODORO
 
             container.preferencesRepository.updatePreferences { prefs ->
                 val updatedTags = (prefs.customTags + cleanTag).distinct().take(12)
                 prefs.copy(
                     personalStudyGoal = cleanGoal,
                     hasCompletedStudyAssistant = true,
+                    hasCompletedAiVoiceCoach = true,
                     dailyFocusGoalMinutes = safeDaily,
                     selectedTag = cleanTag,
                     customTags = updatedTags,
-                    pomodoroFocusMinutes = if (style == StudyBlockStyle.CUSTOM_COUNTDOWN) prefs.pomodoroFocusMinutes else blockFocusMin,
+                    pomodoroFocusMinutes = if (plan.style == StudyBlockStyle.CUSTOM_COUNTDOWN) prefs.pomodoroFocusMinutes else blockFocusMin,
                     pomodoroShortBreakMinutes = shortBreakMin,
-                    defaultCountdownMinutes = if (style == StudyBlockStyle.CUSTOM_COUNTDOWN) blockFocusMin else prefs.defaultCountdownMinutes
+                    defaultCountdownMinutes = if (plan.style == StudyBlockStyle.CUSTOM_COUNTDOWN) blockFocusMin else prefs.defaultCountdownMinutes,
+                    strictModeDefault = plan.enableStrictMode,
+                    silentFocusEnabled = plan.enableSilentFocus,
+                    blockYoutubeShorts = plan.blockShortFormFeeds,
+                    blockInstagramReels = plan.blockShortFormFeeds,
+                    blockSnapchatSpotlight = plan.blockShortFormFeeds,
+                    blockFacebookReels = plan.blockShortFormFeeds
+                )
+            }
+
+            plan.removedAppPackages.forEach { pkg ->
+                val existingRule = container.appBlockerRepository.getRuleForPackage(pkg)
+                if (existingRule != null) {
+                    container.appBlockerRepository.setAppRule(
+                        packageName = pkg,
+                        appName = existingRule.appName,
+                        ruleType = AppRuleType.NONE,
+                        dailyLimitMinutes = existingRule.dailyLimitMinutes
+                    )
+                }
+            }
+
+            plan.distractingApps.forEach { distraction ->
+                container.appBlockerRepository.setAppRule(
+                    packageName = distraction.packageName,
+                    appName = distraction.appName,
+                    ruleType = distraction.ruleType,
+                    dailyLimitMinutes = distraction.dailyLimitMinutes
                 )
             }
 
@@ -362,7 +385,7 @@ class HomeViewModel(
                 container.focusSessionRepository.updateSelectedTag(cleanTag)
             }
 
-            if (startNow && !active.isActive) {
+            if (plan.startNow && !active.isActive) {
                 val prefs = container.preferencesRepository.preferences.first()
                 FocusTimerService.startSession(
                     context = appContext,
@@ -378,10 +401,35 @@ class HomeViewModel(
         }
     }
 
+    fun applyStudyAssistantPlan(
+        goal: String,
+        tag: String,
+        dailyMinutes: Int,
+        style: StudyBlockStyle,
+        startNow: Boolean
+    ) {
+        applyStudyAssistantPlan(
+            StudyAssistantPlan(
+                goal = goal,
+                tag = tag,
+                dailyMinutes = dailyMinutes,
+                style = style,
+                distractingApps = emptyList(),
+                blockShortFormFeeds = true,
+                enableStrictMode = false,
+                enableSilentFocus = true,
+                startNow = startNow
+            )
+        )
+    }
+
     fun markStudyAssistantSkipped() {
         viewModelScope.launch {
             container.preferencesRepository.updatePreferences {
-                it.copy(hasCompletedStudyAssistant = true)
+                it.copy(
+                    hasCompletedStudyAssistant = true,
+                    hasCompletedAiVoiceCoach = true
+                )
             }
         }
     }
@@ -871,6 +919,8 @@ class RegainViewModelFactory(
                 InsightsViewModel(application) as T
             modelClass.isAssignableFrom(RoomsViewModel::class.java) ->
                 RoomsViewModel(application) as T
+            modelClass.isAssignableFrom(AiStudyCoachViewModel::class.java) ->
+                AiStudyCoachViewModel(application.applicationContext, application) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }

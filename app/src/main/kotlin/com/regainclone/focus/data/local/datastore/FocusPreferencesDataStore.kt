@@ -52,6 +52,7 @@ class FocusPreferencesDataStore(
         val DAILY_FOCUS_GOAL = intPreferencesKey("daily_focus_goal")
         val PERSONAL_STUDY_GOAL = stringPreferencesKey("personal_study_goal")
         val HAS_COMPLETED_ASSISTANT = booleanPreferencesKey("has_completed_assistant")
+        val HAS_COMPLETED_AI_VOICE_COACH = booleanPreferencesKey("has_completed_ai_voice_coach")
         val LIMITED_MODE_ACCEPTED = booleanPreferencesKey("limited_mode_accepted")
         val DISPLAY_NAME = stringPreferencesKey("display_name")
         val ROOM_ENDPOINT = stringPreferencesKey("room_endpoint")
@@ -98,6 +99,7 @@ class FocusPreferencesDataStore(
                 dailyFocusGoalMinutes = prefs[Keys.DAILY_FOCUS_GOAL] ?: 120,
                 personalStudyGoal = prefs[Keys.PERSONAL_STUDY_GOAL] ?: "",
                 hasCompletedStudyAssistant = prefs[Keys.HAS_COMPLETED_ASSISTANT] ?: false,
+                hasCompletedAiVoiceCoach = prefs[Keys.HAS_COMPLETED_AI_VOICE_COACH] ?: false,
                 limitedModeAccepted = prefs[Keys.LIMITED_MODE_ACCEPTED] ?: false,
                 userDisplayName = prefs[Keys.DISPLAY_NAME] ?: "Focus Learner",
                 roomBackendEndpoint = prefs[Keys.ROOM_ENDPOINT] ?: "local://demo-sync",
@@ -133,6 +135,7 @@ class FocusPreferencesDataStore(
                 dailyFocusGoalMinutes = prefs[Keys.DAILY_FOCUS_GOAL] ?: 120,
                 personalStudyGoal = prefs[Keys.PERSONAL_STUDY_GOAL] ?: "",
                 hasCompletedStudyAssistant = prefs[Keys.HAS_COMPLETED_ASSISTANT] ?: false,
+                hasCompletedAiVoiceCoach = prefs[Keys.HAS_COMPLETED_AI_VOICE_COACH] ?: false,
                 limitedModeAccepted = prefs[Keys.LIMITED_MODE_ACCEPTED] ?: false,
                 userDisplayName = prefs[Keys.DISPLAY_NAME] ?: "Focus Learner",
                 roomBackendEndpoint = prefs[Keys.ROOM_ENDPOINT] ?: "local://demo-sync",
@@ -164,6 +167,7 @@ class FocusPreferencesDataStore(
             prefs[Keys.DAILY_FOCUS_GOAL] = updated.dailyFocusGoalMinutes
             prefs[Keys.PERSONAL_STUDY_GOAL] = updated.personalStudyGoal
             prefs[Keys.HAS_COMPLETED_ASSISTANT] = updated.hasCompletedStudyAssistant
+            prefs[Keys.HAS_COMPLETED_AI_VOICE_COACH] = updated.hasCompletedAiVoiceCoach
             prefs[Keys.LIMITED_MODE_ACCEPTED] = updated.limitedModeAccepted
             prefs[Keys.DISPLAY_NAME] = updated.userDisplayName
             prefs[Keys.ROOM_ENDPOINT] = updated.roomBackendEndpoint

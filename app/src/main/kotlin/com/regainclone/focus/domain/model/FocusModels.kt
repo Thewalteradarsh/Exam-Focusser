@@ -37,6 +37,32 @@ object DefaultFocusTags {
     val builtIn = listOf("Study", "Coding", "Reading", "Deep Work", "Exam Prep", "Writing")
 }
 
+enum class StudyBlockStyle(val title: String, val subtitle: String, val blockMinutes: Int) {
+    POMODORO_25("25m Pomodoro", "Steady cycles with 5m breaks", 25),
+    DEEP_50("50m Deep Focus", "Longer academic immersion", 50),
+    CUSTOM_COUNTDOWN("Single Block", "One continuous study countdown", 45)
+}
+
+data class SelectedDistractionRule(
+    val packageName: String,
+    val appName: String,
+    val ruleType: AppRuleType = AppRuleType.MINDFUL_PAUSE,
+    val dailyLimitMinutes: Int = 25
+)
+
+data class StudyAssistantPlan(
+    val goal: String,
+    val tag: String,
+    val dailyMinutes: Int,
+    val style: StudyBlockStyle,
+    val distractingApps: List<SelectedDistractionRule>,
+    val blockShortFormFeeds: Boolean,
+    val enableStrictMode: Boolean,
+    val enableSilentFocus: Boolean,
+    val startNow: Boolean,
+    val removedAppPackages: List<String> = emptyList()
+)
+
 data class FocusPreferences(
     val pomodoroFocusMinutes: Int = 25,
     val pomodoroShortBreakMinutes: Int = 5,
@@ -63,6 +89,7 @@ data class FocusPreferences(
     val dailyFocusGoalMinutes: Int = 120,
     val personalStudyGoal: String = "",
     val hasCompletedStudyAssistant: Boolean = false,
+    val hasCompletedAiVoiceCoach: Boolean = false,
     val limitedModeAccepted: Boolean = false,
     val userDisplayName: String = "Focus Learner",
     val roomBackendEndpoint: String = "local://demo-sync",

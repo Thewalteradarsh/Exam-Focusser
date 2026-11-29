@@ -61,18 +61,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.regainclone.focus.R
+import com.regainclone.focus.domain.model.StudyBlockStyle
 import com.regainclone.focus.ui.theme.FocusMint
 import com.regainclone.focus.ui.theme.ObsidianBackground
 import com.regainclone.focus.ui.theme.ObsidianBorder
 import com.regainclone.focus.ui.theme.ObsidianSurface
 import com.regainclone.focus.ui.theme.ObsidianSurfaceElevated
 import com.regainclone.focus.ui.theme.TextPrimary
-
-enum class StudyBlockStyle(val title: String, val subtitle: String, val blockMinutes: Int) {
-    POMODORO_25("25m Pomodoro", "Steady cycles with 5m breaks", 25),
-    DEEP_50("50m Deep Focus", "Longer academic immersion", 50),
-    CUSTOM_COUNTDOWN("Single Block", "One continuous study countdown", 45)
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -52,8 +52,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.regainclone.focus.RegainApplication
 import com.regainclone.focus.domain.model.PermissionIssueType
 import com.regainclone.focus.domain.model.UiState
-import com.regainclone.focus.ui.screens.assistant.StudyAssistantScreen
 import com.regainclone.focus.ui.screens.blocker.BlockerScreen
+import com.regainclone.focus.ui.screens.coach.AiStudyCoachScreen
 import com.regainclone.focus.ui.screens.home.HomeScreen
 import com.regainclone.focus.ui.screens.insights.InsightsScreen
 import com.regainclone.focus.ui.screens.permissions.PermissionGateScreen
@@ -67,6 +67,7 @@ import com.regainclone.focus.ui.theme.ObsidianBackground
 import com.regainclone.focus.ui.theme.ObsidianSurface
 import com.regainclone.focus.ui.theme.ResponsiveLayout
 import com.regainclone.focus.ui.theme.TextPrimary
+import com.regainclone.focus.ui.viewmodel.AiStudyCoachViewModel
 import com.regainclone.focus.ui.viewmodel.BlockerViewModel
 import com.regainclone.focus.ui.viewmodel.HomeViewModel
 import com.regainclone.focus.ui.viewmodel.InsightsViewModel
@@ -99,6 +100,7 @@ fun RegainApp() {
     val plannerVm: PlannerViewModel = viewModel(factory = factory)
     val insightsVm: InsightsViewModel = viewModel(factory = factory)
     val roomsVm: RoomsViewModel = viewModel(factory = factory)
+    val coachVm: AiStudyCoachViewModel = viewModel(factory = factory)
 
     val homeState by homeVm.uiState.collectAsStateWithLifecycle()
     val blockerState by blockerVm.uiState.collectAsStateWithLifecycle()
@@ -250,20 +252,24 @@ fun RegainApp() {
             }
         }
 
-        if (showStudyAssistant || (currentPrefs != null && !currentPrefs.hasCompletedStudyAssistant)) {
+        if (showStudyAssistant || (currentPrefs != null && !currentPrefs.hasCompletedAiVoiceCoach)) {
             BackHandler {
+                coachVm.stopVoiceAndSpeech()
                 homeVm.markStudyAssistantSkipped()
                 showStudyAssistant = false
             }
-            StudyAssistantScreen(
+            AiStudyCoachScreen(
+                coachVm = coachVm,
                 initialGoal = currentPrefs?.personalStudyGoal.orEmpty(),
                 initialMinutes = currentPrefs?.dailyFocusGoalMinutes ?: 120,
-                onApplyPlan = { goal, tag, dailyMin, style, startNow ->
-                    homeVm.applyStudyAssistantPlan(goal, tag, dailyMin, style, startNow)
+                onApplyPlan = { plan ->
+                    coachVm.stopVoiceAndSpeech()
+                    homeVm.applyStudyAssistantPlan(plan)
                     showStudyAssistant = false
                     currentTab = MainTab.HOME
                 },
                 onDismiss = {
+                    coachVm.stopVoiceAndSpeech()
                     homeVm.markStudyAssistantSkipped()
                     showStudyAssistant = false
                 }

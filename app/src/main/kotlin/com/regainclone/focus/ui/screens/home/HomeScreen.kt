@@ -1111,9 +1111,9 @@ private fun FocusCompanionCard(
             ) {
                 Text(
                     text = if (personalStudyGoal.isBlank()) {
-                        "Personal Assistant: Set Study Goal & Time"
+                        "AI Study Coach (Voice & Text): Set Exam, Time & Apps"
                     } else {
-                        "Ask Personal Assistant (Update Goal / Study Time)"
+                        "Talk to AI Study Coach (Update Exam, Time & Shield)"
                     },
                     style = MaterialTheme.typography.labelLarge
                 )
