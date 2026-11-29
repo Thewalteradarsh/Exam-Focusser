@@ -7,7 +7,6 @@ import com.regainclone.focus.domain.model.AmbientSound
 import com.regainclone.focus.domain.model.AppRuleType
 import com.regainclone.focus.domain.model.CompanionState
 import com.regainclone.focus.domain.model.DayOfWeekBit
-import com.regainclone.focus.domain.model.EmptyStateType
 import com.regainclone.focus.domain.model.FocusPreferences
 import com.regainclone.focus.domain.model.FocusSchedule
 import com.regainclone.focus.domain.model.FocusTheme
@@ -25,7 +24,6 @@ import com.regainclone.focus.domain.model.WebsiteRule
 import com.regainclone.focus.domain.model.WhitelistedChannel
 import com.regainclone.focus.service.FocusAccessibilityService
 import com.regainclone.focus.service.FocusTimerService
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -405,28 +403,6 @@ class HomeViewModel(
                 )
             }
         }
-    }
-
-    fun applyStudyAssistantPlan(
-        goal: String,
-        tag: String,
-        dailyMinutes: Int,
-        style: StudyBlockStyle,
-        startNow: Boolean
-    ) {
-        applyStudyAssistantPlan(
-            StudyAssistantPlan(
-                goal = goal,
-                tag = tag,
-                dailyMinutes = dailyMinutes,
-                style = style,
-                distractingApps = emptyList(),
-                blockShortFormFeeds = true,
-                enableStrictMode = false,
-                enableSilentFocus = true,
-                startNow = startNow
-            )
-        )
     }
 
     fun markStudyAssistantSkipped() {

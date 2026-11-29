@@ -3,7 +3,6 @@ package com.regainclone.focus.ui.viewmodel
 import android.content.Context
 import com.regainclone.focus.RegainApplication
 import com.regainclone.focus.data.system.ExamFocusserSpeechController
-import com.regainclone.focus.data.system.VoiceListeningState
 import com.regainclone.focus.domain.model.AppRuleType
 import com.regainclone.focus.domain.model.SelectedDistractionRule
 import com.regainclone.focus.domain.model.StudyAssistantPlan
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
@@ -42,67 +40,45 @@ class AiStudyCoachViewModel(
     val autoSpeak: StateFlow<Boolean> = _autoSpeak.asStateFlow()
 
     private var initialBlockedPackages: Set<String> = emptySet()
-    private var initGeneration: Long = 0L
-    @Volatile private var isScreenActive: Boolean = false
 
     fun initialize(initialGoal: String, initialMinutes: Int) {
-        val generation = ++initGeneration
-        speechController.cancelListening()
-        speechController.stopSpeaking()
-        speechController.clearError()
-        isScreenActive = true
-
-        // Reset synchronously so re-opening from Home never flashes stale messages or readyToApply
-        val immediateState = coachEngine.createInitialState(
-            initialGoal = initialGoal,
-            initialMinutes = initialMinutes,
-            existingRules = emptyList()
-        )
-        _coachState.value = immediateState
-
-        viewModelScope.launch {
-            val (mappedApps, existingRules) = withContext(Dispatchers.IO) {
-                val rawApps = runCatching { container.installedAppsDataSource.loadLaunchableApps() }
-                    .getOrDefault(emptyList())
-                val mapped = rawApps.map { raw ->
-                    KnownAppOption(
-                        packageName = raw.packageName,
-                        appName = raw.appName,
-                        isProductiveCategory = raw.isProductiveCategory,
-                        isSystemProtected = raw.isSystemProtected
-                    )
-                }
-                val rules = runCatching {
-                    container.appBlockerRepository.appRules.first()
-                        .filter { it.ruleType != AppRuleType.NONE }
-                        .map { rule ->
-                            SelectedDistractionRule(
-                                packageName = rule.packageName,
-                                appName = rule.appName,
-                                ruleType = rule.ruleType,
-                                dailyLimitMinutes = rule.dailyLimitMinutes
-                            )
-                        }
-                }.getOrDefault(emptyList())
-                mapped to rules
+        viewModelScope.launch(Dispatchers.IO) {
+            val rawApps = runCatching { container.installedAppsDataSource.loadLaunchableApps() }
+                .getOrDefault(emptyList())
+            val mapped = rawApps.map { raw ->
+                KnownAppOption(
+                    packageName = raw.packageName,
+                    appName = raw.appName,
+                    isProductiveCategory = raw.isProductiveCategory,
+                    isSystemProtected = raw.isSystemProtected
+                )
             }
+            _availableApps.value = mapped
 
-            if (!isScreenActive || generation != initGeneration) return@launch
-
-            _availableApps.value = mappedApps
+            val existingRules = runCatching {
+                container.appBlockerRepository.appRules.first()
+                    .filter { it.ruleType != AppRuleType.NONE }
+                    .map { rule ->
+                        SelectedDistractionRule(
+                            packageName = rule.packageName,
+                            appName = rule.appName,
+                            ruleType = rule.ruleType,
+                            dailyLimitMinutes = rule.dailyLimitMinutes
+                        )
+                    }
+            }.getOrDefault(emptyList())
             initialBlockedPackages = existingRules.map { it.packageName }.toSet()
 
-            val current = _coachState.value
-            val refreshedState = if (current.messages.size <= 1 && current.draft.distractingApps.isEmpty()) {
-                current.copy(draft = current.draft.copy(distractingApps = existingRules))
-            } else {
-                current
-            }
-            _coachState.value = refreshedState
+            val state = coachEngine.createInitialState(
+                initialGoal = initialGoal,
+                initialMinutes = initialMinutes,
+                existingRules = existingRules
+            )
+            _coachState.value = state
 
             speechController.initTts {
-                if (isScreenActive && generation == initGeneration && _autoSpeak.value && _coachState.value.messages.size == 1) {
-                    _coachState.value.messages.firstOrNull()?.let { speechController.speak(it.text) }
+                if (_autoSpeak.value) {
+                    state.messages.lastOrNull()?.let { speechController.speak(it.text) }
                 }
             }
         }
@@ -194,7 +170,6 @@ class AiStudyCoachViewModel(
     }
 
     fun stopVoiceAndSpeech() {
-        isScreenActive = false
         speechController.cancelListening()
         speechController.stopSpeaking()
     }
@@ -225,7 +200,7 @@ class AiStudyCoachViewModel(
     }
 
     private fun speakLastAssistantReply(state: StudyCoachState) {
-        if (!isScreenActive || !_autoSpeak.value) return
+        if (!_autoSpeak.value) return
         val lastAssistant = state.messages.lastOrNull { it.role == ChatRole.ASSISTANT }
         lastAssistant?.let { speechController.speak(it.text) }
     }

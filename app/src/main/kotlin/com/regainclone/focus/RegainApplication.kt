@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import androidx.core.content.edit
 import com.regainclone.focus.data.local.datastore.FocusPreferencesDataStore
 import com.regainclone.focus.data.local.db.RegainDatabase
 import com.regainclone.focus.data.repository.AppBlockerRepositoryImpl
@@ -139,9 +140,9 @@ class RegainApplication : Application() {
                     appendLine(sw.toString().take(3000))
                 }
                 getSharedPreferences(CRASH_PREFS, Context.MODE_PRIVATE)
-                    .edit()
-                    .putString(KEY_CRASH_LOG, diagnostic)
-                    .commit()
+                    .edit(commit = true) {
+                        putString(KEY_CRASH_LOG, diagnostic)
+                    }
             }
             previousHandler?.uncaughtException(thread, throwable)
         }
@@ -154,9 +155,9 @@ class RegainApplication : Application() {
 
     fun clearLastCrashDiagnostic() {
         getSharedPreferences(CRASH_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_CRASH_LOG)
-            .apply()
+            .edit {
+                remove(KEY_CRASH_LOG)
+            }
     }
 
     companion object {

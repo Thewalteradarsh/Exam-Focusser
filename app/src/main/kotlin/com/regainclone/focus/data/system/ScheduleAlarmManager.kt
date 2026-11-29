@@ -16,6 +16,7 @@ import com.regainclone.focus.engine.algorithms.MergedScheduleInterval
 import com.regainclone.focus.engine.algorithms.ScheduleIntervalEngine
 import com.regainclone.focus.engine.algorithms.ScheduleTransitionType
 import com.regainclone.focus.receiver.BootAndAlarmReceiver
+import com.regainclone.focus.receiver.ScheduleAlarmReceiver
 import com.regainclone.focus.service.FocusTimerService
 import java.util.concurrent.TimeUnit
 
@@ -61,21 +62,17 @@ class ScheduleAlarmManager(
         }
     }
 
-    fun cancelSchedule(@Suppress("UNUSED_PARAMETER") scheduleId: Long) {
-        cancelSingleNextAlarmSlots()
-    }
-
     private fun cancelSingleNextAlarmSlots() {
         val startPending = PendingIntent.getBroadcast(
             context,
             NEXT_START_REQ_CODE,
-            Intent(context, BootAndAlarmReceiver::class.java).setAction(BootAndAlarmReceiver.ACTION_SCHEDULE_START),
+            Intent(context, ScheduleAlarmReceiver::class.java).setAction(BootAndAlarmReceiver.ACTION_SCHEDULE_START),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val endPending = PendingIntent.getBroadcast(
             context,
             NEXT_END_REQ_CODE,
-            Intent(context, BootAndAlarmReceiver::class.java).setAction(BootAndAlarmReceiver.ACTION_SCHEDULE_END),
+            Intent(context, ScheduleAlarmReceiver::class.java).setAction(BootAndAlarmReceiver.ACTION_SCHEDULE_END),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(startPending)
@@ -102,7 +99,7 @@ class ScheduleAlarmManager(
         action: String,
         requestCode: Int
     ): PendingIntent {
-        val intent = Intent(context, BootAndAlarmReceiver::class.java).apply {
+        val intent = Intent(context, ScheduleAlarmReceiver::class.java).apply {
             this.action = action
             putExtra(BootAndAlarmReceiver.EXTRA_SCHEDULE_ID, interval.primaryScheduleId)
             putExtra(BootAndAlarmReceiver.EXTRA_SCHEDULE_TITLE, interval.title)

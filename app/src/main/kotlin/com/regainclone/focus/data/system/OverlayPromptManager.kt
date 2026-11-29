@@ -2,7 +2,6 @@ package com.regainclone.focus.data.system
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -17,6 +16,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.graphics.toColorInt
 
 class OverlayPromptManager(private val context: Context) {
 
@@ -25,6 +25,7 @@ class OverlayPromptManager(private val context: Context) {
 
     private var activeOverlayView: View? = null
     private var activeToastView: View? = null
+    private var toastDismissRunnable: Runnable? = null
     private var breathingAnimator: ValueAnimator? = null
     private var countdownRunnable: Runnable? = null
 
@@ -43,16 +44,16 @@ class OverlayPromptManager(private val context: Context) {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(18), dp(10), dp(18), dp(10))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#EE121720"))
+                    setColor("#EE121720".toColorInt())
                     cornerRadius = dp(24).toFloat()
-                    setStroke(dp(1), Color.parseColor("#34D399"))
+                    setStroke(dp(1), "#34D399".toColorInt())
                 }
             }
 
             val dot = View(context).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#34D399"))
+                    setColor("#34D399".toColorInt())
                 }
             }
             pill.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply {
@@ -61,7 +62,7 @@ class OverlayPromptManager(private val context: Context) {
 
             val label = TextView(context).apply {
                 text = message
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor("#F8FAFC".toColorInt())
                 textSize = 13f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             }
@@ -83,7 +84,9 @@ class OverlayPromptManager(private val context: Context) {
             runCatching {
                 windowManager.addView(pill, params)
                 activeToastView = pill
-                mainHandler.postDelayed({ dismissToastBannerInternal() }, 2400L)
+                val dismissAction = Runnable { dismissToastBannerInternal() }
+                toastDismissRunnable = dismissAction
+                mainHandler.postDelayed(dismissAction, 2400L)
             }
         }
     }
@@ -106,7 +109,7 @@ class OverlayPromptManager(private val context: Context) {
             val root = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#F20A0D12"))
+                setBackgroundColor("#F20A0D12".toColorInt())
                 setPadding(dp(28), dp(40), dp(28), dp(40))
             }
 
@@ -116,7 +119,7 @@ class OverlayPromptManager(private val context: Context) {
                 } else {
                     "MINDFUL PAUSE"
                 }
-                setTextColor(Color.parseColor(if (relapseRiskScore >= 40) "#FBBF24" else "#34D399"))
+                setTextColor((if (relapseRiskScore >= 40) "#FBBF24" else "#34D399").toColorInt())
                 textSize = 12f
                 letterSpacing = 0.16f
                 typeface = Typeface.DEFAULT_BOLD
@@ -129,8 +132,8 @@ class OverlayPromptManager(private val context: Context) {
             val breathingCircle = View(context).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#2634D399"))
-                    setStroke(dp(3), Color.parseColor("#34D399"))
+                    setColor("#2634D399".toColorInt())
+                    setStroke(dp(3), "#34D399".toColorInt())
                 }
             }
             root.addView(breathingCircle, LinearLayout.LayoutParams(dp(140), dp(140)).apply {
@@ -139,7 +142,7 @@ class OverlayPromptManager(private val context: Context) {
 
             val nudgeTitle = TextView(context).apply {
                 text = "Pause before opening $appName"
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor("#F8FAFC".toColorInt())
                 textSize = 22f
                 gravity = Gravity.CENTER
                 typeface = Typeface.DEFAULT_BOLD
@@ -151,7 +154,7 @@ class OverlayPromptManager(private val context: Context) {
 
             val companionMessage = TextView(context).apply {
                 text = "Take one deep breath. Your focus companion is cheering for your streak."
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor("#94A3B8".toColorInt())
                 textSize = 15f
                 gravity = Gravity.CENTER
             }
@@ -162,7 +165,7 @@ class OverlayPromptManager(private val context: Context) {
 
             val countdownText = TextView(context).apply {
                 text = "Inhale... ${initialSeconds}s"
-                setTextColor(Color.parseColor("#34D399"))
+                setTextColor("#34D399".toColorInt())
                 textSize = 16f
                 typeface = Typeface.DEFAULT_BOLD
             }
@@ -175,9 +178,9 @@ class OverlayPromptManager(private val context: Context) {
                 text = "Stay Focused"
                 isAllCaps = false
                 textSize = 16f
-                setTextColor(Color.parseColor("#052E1E"))
+                setTextColor("#052E1E".toColorInt())
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#34D399"))
+                    setColor("#34D399".toColorInt())
                     cornerRadius = dp(16).toFloat()
                 }
                 minimumHeight = dp(52)
@@ -197,11 +200,11 @@ class OverlayPromptManager(private val context: Context) {
                 isEnabled = false
                 alpha = 0.5f
                 textSize = 15f
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor("#F8FAFC".toColorInt())
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#1A212E"))
+                    setColor("#1A212E".toColorInt())
                     cornerRadius = dp(16).toFloat()
-                    setStroke(dp(1), Color.parseColor("#334155"))
+                    setStroke(dp(1), "#334155".toColorInt())
                 }
                 minimumHeight = dp(50)
                 setOnClickListener {
@@ -279,13 +282,13 @@ class OverlayPromptManager(private val context: Context) {
             val root = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#F50A0D12"))
+                setBackgroundColor("#F50A0D12".toColorInt())
                 setPadding(dp(28), dp(40), dp(28), dp(40))
             }
 
             val badge = TextView(context).apply {
                 text = "EXAM FOCUSSER SHIELD ACTIVE"
-                setTextColor(Color.parseColor("#F87171"))
+                setTextColor("#F87171".toColorInt())
                 textSize = 12f
                 letterSpacing = 0.16f
                 typeface = Typeface.DEFAULT_BOLD
@@ -297,7 +300,7 @@ class OverlayPromptManager(private val context: Context) {
 
             val titleView = TextView(context).apply {
                 text = title
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor("#F8FAFC".toColorInt())
                 textSize = 23f
                 gravity = Gravity.CENTER
                 typeface = Typeface.DEFAULT_BOLD
@@ -309,7 +312,7 @@ class OverlayPromptManager(private val context: Context) {
 
             val reasonView = TextView(context).apply {
                 text = reason
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor("#94A3B8".toColorInt())
                 textSize = 15f
                 gravity = Gravity.CENTER
             }
@@ -322,9 +325,9 @@ class OverlayPromptManager(private val context: Context) {
                 text = "Return to Focus"
                 isAllCaps = false
                 textSize = 16f
-                setTextColor(Color.parseColor("#052E1E"))
+                setTextColor("#052E1E".toColorInt())
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#34D399"))
+                    setColor("#34D399".toColorInt())
                     cornerRadius = dp(16).toFloat()
                 }
                 minimumHeight = dp(52)
@@ -372,6 +375,8 @@ class OverlayPromptManager(private val context: Context) {
     }
 
     private fun dismissToastBannerInternal() {
+        toastDismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        toastDismissRunnable = null
         activeToastView?.let { view ->
             runCatching { windowManager.removeViewImmediate(view) }
         }

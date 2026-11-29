@@ -201,6 +201,7 @@ private fun BaseActionStateScreen(
     reason: String,
     primaryLabel: String,
     onPrimaryClick: () -> Unit,
+    modifier: Modifier = Modifier,
     secondaryLabel: String? = null,
     onSecondaryClick: (() -> Unit)? = null,
     tertiaryLabel: String? = null,
@@ -208,8 +209,7 @@ private fun BaseActionStateScreen(
     quaternaryLabel: String? = null,
     onQuaternaryClick: (() -> Unit)? = null,
     extraDetail: String? = null,
-    onBackClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onBackClick: (() -> Unit)? = null
 ) {
     val haptics = LocalHapticFeedback.current
     Surface(

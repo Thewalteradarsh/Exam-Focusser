@@ -64,83 +64,54 @@ class FocusPreferencesDataStore(
         .catch { e ->
             if (e is IOException) emit(emptyPreferences()) else throw e
         }
-        .map { prefs ->
-            val customTags = prefs[Keys.CUSTOM_TAGS]?.let {
-                runCatching { Json.decodeFromString<List<String>>(it) }.getOrDefault(emptyList())
-            } ?: emptyList()
+        .map(::mapPreferences)
 
-            FocusPreferences(
-                pomodoroFocusMinutes = prefs[Keys.POMODORO_FOCUS_MIN] ?: 25,
-                pomodoroShortBreakMinutes = prefs[Keys.POMODORO_SHORT_MIN] ?: 5,
-                pomodoroLongBreakMinutes = prefs[Keys.POMODORO_LONG_MIN] ?: 15,
-                pomodoroCyclesBeforeLongBreak = prefs[Keys.POMODORO_CYCLES] ?: 4,
-                defaultCountdownMinutes = prefs[Keys.COUNTDOWN_MIN] ?: 45,
-                selectedTheme = prefs[Keys.THEME]?.let {
-                    runCatching { FocusTheme.valueOf(it) }.getOrNull()
-                } ?: FocusTheme.OBSIDIAN_MINT,
-                selectedAmbientSound = prefs[Keys.AMBIENT_SOUND]?.let {
-                    runCatching { AmbientSound.valueOf(it) }.getOrNull()
-                } ?: AmbientSound.NONE,
-                ambientVolume = prefs[Keys.AMBIENT_VOLUME] ?: 0.55f,
-                selectedTag = prefs[Keys.SELECTED_TAG] ?: "Deep Work",
-                strictModeDefault = prefs[Keys.STRICT_DEFAULT] ?: false,
-                silentFocusEnabled = prefs[Keys.SILENT_FOCUS] ?: true,
-                protectionMasterEnabled = prefs[Keys.PROTECTION_MASTER] ?: false,
-                blockYoutubeShorts = prefs[Keys.BLOCK_YT_SHORTS] ?: true,
-                blockInstagramReels = prefs[Keys.BLOCK_IG_REELS] ?: true,
-                blockSnapchatSpotlight = prefs[Keys.BLOCK_SNAP_SPOTLIGHT] ?: true,
-                blockFacebookReels = prefs[Keys.BLOCK_FB_REELS] ?: true,
-                youtubeStudyModeEnabled = prefs[Keys.YT_STUDY_MODE] ?: false,
-                browserStudyModeEnabled = prefs[Keys.BROWSER_STUDY_MODE] ?: false,
-                adultFilterEnabled = prefs[Keys.ADULT_FILTER] ?: true,
-                antiTamperEnabled = prefs[Keys.ANTI_TAMPER] ?: true,
-                preventSplitScreen = prefs[Keys.PREVENT_SPLIT_SCREEN] ?: true,
-                dailyScreenTimeGoalMinutes = prefs[Keys.DAILY_SCREEN_GOAL] ?: 180,
-                dailyFocusGoalMinutes = prefs[Keys.DAILY_FOCUS_GOAL] ?: 120,
-                personalStudyGoal = prefs[Keys.PERSONAL_STUDY_GOAL] ?: "",
-                hasCompletedStudyAssistant = prefs[Keys.HAS_COMPLETED_ASSISTANT] ?: false,
-                hasCompletedAiVoiceCoach = prefs[Keys.HAS_COMPLETED_AI_VOICE_COACH] ?: false,
-                limitedModeAccepted = prefs[Keys.LIMITED_MODE_ACCEPTED] ?: false,
-                userDisplayName = prefs[Keys.DISPLAY_NAME] ?: "Focus Learner",
-                roomBackendEndpoint = prefs[Keys.ROOM_ENDPOINT] ?: "local://demo-sync",
-                customTags = customTags
-            )
-        }
+    private fun mapPreferences(prefs: Preferences): FocusPreferences {
+        val customTags = prefs[Keys.CUSTOM_TAGS]?.let {
+            runCatching { Json.decodeFromString<List<String>>(it) }.getOrDefault(emptyList())
+        } ?: emptyList()
+
+        return FocusPreferences(
+            pomodoroFocusMinutes = prefs[Keys.POMODORO_FOCUS_MIN] ?: 25,
+            pomodoroShortBreakMinutes = prefs[Keys.POMODORO_SHORT_MIN] ?: 5,
+            pomodoroLongBreakMinutes = prefs[Keys.POMODORO_LONG_MIN] ?: 15,
+            pomodoroCyclesBeforeLongBreak = prefs[Keys.POMODORO_CYCLES] ?: 4,
+            defaultCountdownMinutes = prefs[Keys.COUNTDOWN_MIN] ?: 45,
+            selectedTheme = prefs[Keys.THEME]?.let {
+                runCatching { FocusTheme.valueOf(it) }.getOrNull()
+            } ?: FocusTheme.OBSIDIAN_MINT,
+            selectedAmbientSound = prefs[Keys.AMBIENT_SOUND]?.let {
+                runCatching { AmbientSound.valueOf(it) }.getOrNull()
+            } ?: AmbientSound.NONE,
+            ambientVolume = prefs[Keys.AMBIENT_VOLUME] ?: 0.55f,
+            selectedTag = prefs[Keys.SELECTED_TAG] ?: "Deep Work",
+            strictModeDefault = prefs[Keys.STRICT_DEFAULT] ?: false,
+            silentFocusEnabled = prefs[Keys.SILENT_FOCUS] ?: true,
+            protectionMasterEnabled = prefs[Keys.PROTECTION_MASTER] ?: false,
+            blockYoutubeShorts = prefs[Keys.BLOCK_YT_SHORTS] ?: true,
+            blockInstagramReels = prefs[Keys.BLOCK_IG_REELS] ?: true,
+            blockSnapchatSpotlight = prefs[Keys.BLOCK_SNAP_SPOTLIGHT] ?: true,
+            blockFacebookReels = prefs[Keys.BLOCK_FB_REELS] ?: true,
+            youtubeStudyModeEnabled = prefs[Keys.YT_STUDY_MODE] ?: false,
+            browserStudyModeEnabled = prefs[Keys.BROWSER_STUDY_MODE] ?: false,
+            adultFilterEnabled = prefs[Keys.ADULT_FILTER] ?: true,
+            antiTamperEnabled = prefs[Keys.ANTI_TAMPER] ?: true,
+            preventSplitScreen = prefs[Keys.PREVENT_SPLIT_SCREEN] ?: true,
+            dailyScreenTimeGoalMinutes = prefs[Keys.DAILY_SCREEN_GOAL] ?: 180,
+            dailyFocusGoalMinutes = prefs[Keys.DAILY_FOCUS_GOAL] ?: 120,
+            personalStudyGoal = prefs[Keys.PERSONAL_STUDY_GOAL] ?: "",
+            hasCompletedStudyAssistant = prefs[Keys.HAS_COMPLETED_ASSISTANT] ?: false,
+            hasCompletedAiVoiceCoach = prefs[Keys.HAS_COMPLETED_AI_VOICE_COACH] ?: false,
+            limitedModeAccepted = prefs[Keys.LIMITED_MODE_ACCEPTED] ?: false,
+            userDisplayName = prefs[Keys.DISPLAY_NAME] ?: "Focus Learner",
+            roomBackendEndpoint = prefs[Keys.ROOM_ENDPOINT] ?: "local://demo-sync",
+            customTags = customTags
+        )
+    }
 
     override suspend fun updatePreferences(transform: (FocusPreferences) -> FocusPreferences) {
         context.focusDataStore.edit { prefs ->
-            val current = FocusPreferences(
-                pomodoroFocusMinutes = prefs[Keys.POMODORO_FOCUS_MIN] ?: 25,
-                pomodoroShortBreakMinutes = prefs[Keys.POMODORO_SHORT_MIN] ?: 5,
-                pomodoroLongBreakMinutes = prefs[Keys.POMODORO_LONG_MIN] ?: 15,
-                pomodoroCyclesBeforeLongBreak = prefs[Keys.POMODORO_CYCLES] ?: 4,
-                defaultCountdownMinutes = prefs[Keys.COUNTDOWN_MIN] ?: 45,
-                selectedTheme = prefs[Keys.THEME]?.let { runCatching { FocusTheme.valueOf(it) }.getOrNull() } ?: FocusTheme.OBSIDIAN_MINT,
-                selectedAmbientSound = prefs[Keys.AMBIENT_SOUND]?.let { runCatching { AmbientSound.valueOf(it) }.getOrNull() } ?: AmbientSound.NONE,
-                ambientVolume = prefs[Keys.AMBIENT_VOLUME] ?: 0.55f,
-                selectedTag = prefs[Keys.SELECTED_TAG] ?: "Deep Work",
-                strictModeDefault = prefs[Keys.STRICT_DEFAULT] ?: false,
-                silentFocusEnabled = prefs[Keys.SILENT_FOCUS] ?: true,
-                protectionMasterEnabled = prefs[Keys.PROTECTION_MASTER] ?: false,
-                blockYoutubeShorts = prefs[Keys.BLOCK_YT_SHORTS] ?: true,
-                blockInstagramReels = prefs[Keys.BLOCK_IG_REELS] ?: true,
-                blockSnapchatSpotlight = prefs[Keys.BLOCK_SNAP_SPOTLIGHT] ?: true,
-                blockFacebookReels = prefs[Keys.BLOCK_FB_REELS] ?: true,
-                youtubeStudyModeEnabled = prefs[Keys.YT_STUDY_MODE] ?: false,
-                browserStudyModeEnabled = prefs[Keys.BROWSER_STUDY_MODE] ?: false,
-                adultFilterEnabled = prefs[Keys.ADULT_FILTER] ?: true,
-                antiTamperEnabled = prefs[Keys.ANTI_TAMPER] ?: true,
-                preventSplitScreen = prefs[Keys.PREVENT_SPLIT_SCREEN] ?: true,
-                dailyScreenTimeGoalMinutes = prefs[Keys.DAILY_SCREEN_GOAL] ?: 180,
-                dailyFocusGoalMinutes = prefs[Keys.DAILY_FOCUS_GOAL] ?: 120,
-                personalStudyGoal = prefs[Keys.PERSONAL_STUDY_GOAL] ?: "",
-                hasCompletedStudyAssistant = prefs[Keys.HAS_COMPLETED_ASSISTANT] ?: false,
-                hasCompletedAiVoiceCoach = prefs[Keys.HAS_COMPLETED_AI_VOICE_COACH] ?: false,
-                limitedModeAccepted = prefs[Keys.LIMITED_MODE_ACCEPTED] ?: false,
-                userDisplayName = prefs[Keys.DISPLAY_NAME] ?: "Focus Learner",
-                roomBackendEndpoint = prefs[Keys.ROOM_ENDPOINT] ?: "local://demo-sync",
-                customTags = prefs[Keys.CUSTOM_TAGS]?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrDefault(emptyList()) } ?: emptyList()
-            )
+            val current = mapPreferences(prefs)
             val updated = transform(current)
             prefs[Keys.POMODORO_FOCUS_MIN] = updated.pomodoroFocusMinutes
             prefs[Keys.POMODORO_SHORT_MIN] = updated.pomodoroShortBreakMinutes

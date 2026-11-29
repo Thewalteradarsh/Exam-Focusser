@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import com.regainclone.focus.domain.model.AppUsageSummary
 import com.regainclone.focus.domain.model.DailyScreenTimePoint
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle

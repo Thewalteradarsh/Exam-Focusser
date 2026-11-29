@@ -56,6 +56,7 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -260,7 +261,6 @@ class ScheduleRepositoryImpl(
 
     override suspend fun deleteSchedule(id: Long) {
         scheduleDao.deleteById(id)
-        scheduleAlarmManager.cancelSchedule(id)
         scheduleAlarmManager.rescheduleAll(getAllSchedulesOnce())
     }
 
@@ -457,14 +457,21 @@ class FocusRoomRepositoryImpl(
         streakDays: Int
     ): RemoteRoomsPayload? {
         return runCatching {
-            val url = URL("$endpoint?user=${displayName}&minutes=$todayFocusMinutes&streak=$streakDays")
+            val encodedUser = URLEncoder.encode(displayName, Charsets.UTF_8.name())
+            val separator = if ('?' in endpoint) '&' else '?'
+            val url = URL("$endpoint${separator}user=$encodedUser&minutes=$todayFocusMinutes&streak=$streakDays")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 4500
                 readTimeout = 4500
                 requestMethod = "GET"
             }
-            conn.inputStream.bufferedReader().use { reader ->
-                json.decodeFromString<RemoteRoomsPayload>(reader.readText())
+            try {
+                if (conn.responseCode !in 200..299) return@runCatching null
+                conn.inputStream.bufferedReader().use { reader ->
+                    json.decodeFromString<RemoteRoomsPayload>(reader.readText())
+                }
+            } finally {
+                conn.disconnect()
             }
         }.getOrNull()
     }

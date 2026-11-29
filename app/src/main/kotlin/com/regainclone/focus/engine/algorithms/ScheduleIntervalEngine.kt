@@ -3,7 +3,6 @@ package com.regainclone.focus.engine.algorithms
 import com.regainclone.focus.domain.model.DayOfWeekBit
 import com.regainclone.focus.domain.model.FocusSchedule
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.PriorityQueue

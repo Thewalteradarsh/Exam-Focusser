@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.util.LruCache
+import androidx.core.graphics.createBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -444,14 +446,23 @@ private fun AppRuleRow(
     }
 }
 
+private val blockerAppIconCache = LruCache<String, ImageBitmap>(80)
+
 @Composable
 private fun AppIconImage(packageName: String, contentDescription: String) {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, packageName) {
+    val cached = blockerAppIconCache.get(packageName)
+    val bitmap by produceState<ImageBitmap?>(initialValue = cached, packageName) {
+        if (cached != null) {
+            value = cached
+            return@produceState
+        }
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val drawable = context.packageManager.getApplicationIcon(packageName)
-                drawableToBitmap(drawable).asImageBitmap()
+                drawableToBitmap(drawable).asImageBitmap().also { img ->
+                    blockerAppIconCache.put(packageName, img)
+                }
             }.getOrNull()
         }
     }
@@ -483,7 +494,7 @@ private fun drawableToBitmap(drawable: Drawable): Bitmap {
     }
     val w = drawable.intrinsicWidth.coerceAtLeast(1)
     val h = drawable.intrinsicHeight.coerceAtLeast(1)
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val bmp = createBitmap(w, h)
     val canvas = Canvas(bmp)
     drawable.setBounds(0, 0, canvas.width, canvas.height)
     drawable.draw(canvas)

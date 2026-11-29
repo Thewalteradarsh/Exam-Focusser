@@ -9,7 +9,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.os.Process
@@ -17,6 +16,7 @@ import android.provider.Settings
 import android.text.TextUtils
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.regainclone.focus.domain.model.SystemHealthStatus
 import com.regainclone.focus.receiver.FocusDeviceAdminReceiver
 import com.regainclone.focus.service.FocusAccessibilityService
@@ -133,7 +133,7 @@ class PermissionHealthChecker(private val context: Context) {
 
     fun overlayPermissionIntent(): Intent = Intent(
         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-        Uri.parse("package:${context.packageName}")
+        "package:${context.packageName}".toUri()
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun notificationListenerSettingsIntent(): Intent =
@@ -144,7 +144,7 @@ class PermissionHealthChecker(private val context: Context) {
 
     fun batteryOptimizationIntent(): Intent = Intent(
         Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        Uri.parse("package:${context.packageName}")
+        "package:${context.packageName}".toUri()
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun batteryOptimizationListIntent(): Intent =
@@ -167,13 +167,13 @@ class PermissionHealthChecker(private val context: Context) {
 
     fun appDetailsSettingsIntent(): Intent = Intent(
         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-        Uri.parse("package:${context.packageName}")
+        "package:${context.packageName}".toUri()
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun exactAlarmSettingsIntent(): Intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Intent(
             Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-            Uri.parse("package:${context.packageName}")
+            "package:${context.packageName}".toUri()
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     } else {
         appDetailsSettingsIntent()
