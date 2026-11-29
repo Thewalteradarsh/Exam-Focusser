@@ -138,4 +138,83 @@ class StudyCoachAgentEngineTest {
         assertEquals(CoachStage.REVIEW_AND_CHAT, s4.stage)
         assertTrue(s4.draft.distractingApps.isEmpty())
     }
+
+    @Test
+    fun durationParsingAndRelativeAdjustments_handleHalfHoursAndPacingSwitchesWithoutClobbering() {
+        val engine = StudyCoachAgentEngine()
+        assertEquals(90, engine.extractDailyMinutes("an hour and a half", allowBareSmallNumbers = false))
+        assertEquals(150, engine.extractDailyMinutes("2 hours and a half", allowBareSmallNumbers = false))
+        assertEquals(90, engine.extractDailyMinutes("1.5 hours", allowBareSmallNumbers = false))
+        assertEquals("UPSC", engine.extractExamGoal("Preparing for UPSC for 2 and a half hours"))
+        assertEquals("CAT", engine.extractExamGoal("My goal is CAT"))
+
+        var state = engine.createInitialState("UPSC", 180)
+        state = engine.jumpToStage(state, CoachStage.REVIEW_AND_CHAT)
+
+        // Adding 1 hour to 180m -> 240m (must NOT overwrite with 60m)
+        state = engine.processUserInput(state, "add 1 hour", sampleApps)
+        assertEquals(240, state.draft.dailyFocusMinutes)
+
+        // Switching to 50m Deep Focus must NOT overwrite dailyFocusMinutes from 240m down to 50m
+        state = engine.processUserInput(state, "switch to 50 min deep focus", sampleApps)
+        assertEquals(StudyBlockStyle.DEEP_50, state.draft.pacingStyle)
+        assertEquals(240, state.draft.dailyFocusMinutes)
+
+        // Reducing 30 minutes from 240m -> 210m
+        state = engine.processUserInput(state, "reduce 30 minutes", sampleApps)
+        assertEquals(210, state.draft.dailyFocusMinutes)
+    }
+
+    @Test
+    fun appMatching_avoidsSingleLetterFalsePositivesAndRespectsNegativeCommands() {
+        val engine = StudyCoachAgentEngine()
+        val trickyApps = sampleApps + listOf(
+            KnownAppOption("com.twitter.android", "X"),
+            KnownAppOption("org.mozilla.firefox", "Firefox"),
+            KnownAppOption("com.netflix.mediaclient", "Netflix"),
+            KnownAppOption("com.microsoft.office.excel", "Excel")
+        )
+
+        // Word "exam" must NOT match app "X", and "all social media" must NOT match Firefox/Netflix/Excel
+        assertTrue(engine.extractDistractingApps("preparing for exam next week", trickyApps).isEmpty())
+        val socialMatched = engine.extractDistractingApps("block all social media", trickyApps).map { it.packageName }.toSet()
+        assertTrue("com.instagram.android" in socialMatched)
+        assertTrue("com.twitter.android" in socialMatched)
+        assertFalse("org.mozilla.firefox" in socialMatched)
+        assertFalse("com.netflix.mediaclient" in socialMatched)
+        assertFalse("com.microsoft.office.excel" in socialMatched)
+
+        // Exam + app without time captures both without polluting examGoal
+        val s0 = engine.createInitialState("", 120)
+        val s1 = engine.processUserInput(s0, "UPSC and Instagram", trickyApps)
+        assertEquals(CoachStage.ASK_FOCUS_TIME, s1.stage)
+        assertEquals("UPSC", s1.draft.examGoal)
+        assertEquals(listOf("com.instagram.android"), s1.draft.distractingApps.map { it.packageName })
+
+        // Naming an app during ASK_FOCUS_TIME without duration keeps stage ASK_FOCUS_TIME
+        val s2 = engine.processUserInput(s1, "YouTube", trickyApps)
+        assertEquals(CoachStage.ASK_FOCUS_TIME, s2.stage)
+        assertEquals(2, s2.draft.distractingApps.size)
+
+        // Provide time -> goes straight to REVIEW_AND_CHAT
+        val s3 = engine.processUserInput(s2, "3 hours", trickyApps)
+        assertEquals(CoachStage.REVIEW_AND_CHAT, s3.stage)
+        assertEquals(180, s3.draft.dailyFocusMinutes)
+
+        // Toggle strict mode on and shorts blocker off, and confirm questions don't auto-start
+        val s4 = engine.processUserInput(s3, "turn on strict mode", trickyApps)
+        assertTrue(s4.draft.enableStrictMode)
+        assertTrue(s4.messages.last().text.contains("Strict Mode enabled"))
+
+        val s5 = engine.processUserInput(s4, "turn off shorts blocker", trickyApps)
+        assertFalse(s5.draft.blockShortFormFeeds)
+        assertTrue(s5.messages.last().text.contains("Shorts & Reels blocker disabled"))
+
+        val s6 = engine.processUserInput(s5, "how do I start studying?", trickyApps)
+        assertFalse(s6.readyToApply)
+
+        val s7 = engine.processUserInput(s6, "remove all apps", trickyApps)
+        assertTrue(s7.draft.distractingApps.isEmpty())
+    }
 }
+

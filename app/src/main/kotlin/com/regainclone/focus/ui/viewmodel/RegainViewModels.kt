@@ -337,6 +337,9 @@ class HomeViewModel(
             val shortBreakMin = if (plan.style == StudyBlockStyle.DEEP_50) 10 else 5
             val mode = if (plan.style == StudyBlockStyle.CUSTOM_COUNTDOWN) TimerMode.COUNTDOWN else TimerMode.POMODORO
 
+            val active = container.focusSessionRepository.getActiveSessionOnce()
+            val strictLocked = active.isActive && active.strictMode
+
             container.preferencesRepository.updatePreferences { prefs ->
                 val updatedTags = (prefs.customTags + cleanTag).distinct().take(12)
                 prefs.copy(
@@ -349,37 +352,40 @@ class HomeViewModel(
                     pomodoroFocusMinutes = if (plan.style == StudyBlockStyle.CUSTOM_COUNTDOWN) prefs.pomodoroFocusMinutes else blockFocusMin,
                     pomodoroShortBreakMinutes = shortBreakMin,
                     defaultCountdownMinutes = if (plan.style == StudyBlockStyle.CUSTOM_COUNTDOWN) blockFocusMin else prefs.defaultCountdownMinutes,
-                    strictModeDefault = plan.enableStrictMode,
+                    strictModeDefault = if (strictLocked) prefs.strictModeDefault else plan.enableStrictMode,
                     silentFocusEnabled = plan.enableSilentFocus,
-                    blockYoutubeShorts = plan.blockShortFormFeeds,
-                    blockInstagramReels = plan.blockShortFormFeeds,
-                    blockSnapchatSpotlight = plan.blockShortFormFeeds,
-                    blockFacebookReels = plan.blockShortFormFeeds
+                    blockYoutubeShorts = if (strictLocked) prefs.blockYoutubeShorts else plan.blockShortFormFeeds,
+                    blockInstagramReels = if (strictLocked) prefs.blockInstagramReels else plan.blockShortFormFeeds,
+                    blockSnapchatSpotlight = if (strictLocked) prefs.blockSnapchatSpotlight else plan.blockShortFormFeeds,
+                    blockFacebookReels = if (strictLocked) prefs.blockFacebookReels else plan.blockShortFormFeeds
                 )
             }
 
-            plan.removedAppPackages.forEach { pkg ->
-                val existingRule = container.appBlockerRepository.getRuleForPackage(pkg)
-                if (existingRule != null) {
-                    container.appBlockerRepository.setAppRule(
-                        packageName = pkg,
-                        appName = existingRule.appName,
-                        ruleType = AppRuleType.NONE,
-                        dailyLimitMinutes = existingRule.dailyLimitMinutes
-                    )
+            if (!strictLocked) {
+                plan.removedAppPackages.forEach { pkg ->
+                    val existingRule = container.appBlockerRepository.getRuleForPackage(pkg)
+                    if (existingRule != null) {
+                        container.appBlockerRepository.setAppRule(
+                            packageName = pkg,
+                            appName = existingRule.appName,
+                            ruleType = AppRuleType.NONE,
+                            dailyLimitMinutes = existingRule.dailyLimitMinutes
+                        )
+                    }
                 }
             }
 
             plan.distractingApps.forEach { distraction ->
-                container.appBlockerRepository.setAppRule(
-                    packageName = distraction.packageName,
-                    appName = distraction.appName,
-                    ruleType = distraction.ruleType,
-                    dailyLimitMinutes = distraction.dailyLimitMinutes
-                )
+                if (!strictLocked || container.appBlockerRepository.getRuleForPackage(distraction.packageName) == null) {
+                    container.appBlockerRepository.setAppRule(
+                        packageName = distraction.packageName,
+                        appName = distraction.appName,
+                        ruleType = distraction.ruleType,
+                        dailyLimitMinutes = distraction.dailyLimitMinutes
+                    )
+                }
             }
 
-            val active = container.focusSessionRepository.getActiveSessionOnce()
             if (!active.isActive) {
                 container.focusSessionRepository.updateSelectedMode(mode, blockFocusMin * 60_000L)
                 container.focusSessionRepository.updateSelectedTag(cleanTag)

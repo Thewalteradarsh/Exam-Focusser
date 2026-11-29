@@ -131,6 +131,7 @@ fun AiStudyCoachScreen(
     val autoSpeak by coachVm.autoSpeak.collectAsStateWithLifecycle()
 
     var typedText by remember { mutableStateOf("") }
+    var applyDispatched by remember { mutableStateOf(false) }
     var micPermGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -149,6 +150,7 @@ fun AiStudyCoachScreen(
     }
 
     LaunchedEffect(Unit) {
+        applyDispatched = false
         coachVm.initialize(initialGoal = initialGoal, initialMinutes = initialMinutes)
     }
 
@@ -159,19 +161,24 @@ fun AiStudyCoachScreen(
     }
 
     LaunchedEffect(state.readyToApply) {
-        if (state.readyToApply) {
+        if (state.readyToApply && !applyDispatched) {
+            applyDispatched = true
             val startNow = state.startImmediatelyRequested
             coachVm.consumeReadyToApply()
+            coachVm.stopVoiceAndSpeech()
             onApplyPlan(coachVm.buildFinalPlan(startNow = startNow))
         }
     }
 
-    LaunchedEffect(state.messages.size, state.stage) {
-        val total = listState.layoutInfo.totalItemsCount
-        if (total > 0) {
-            listState.animateScrollToItem(total - 1)
-        } else if (state.messages.isNotEmpty()) {
-            listState.animateScrollToItem(state.messages.size - 1)
+    val extraStageItems = when (state.stage) {
+        CoachStage.REVIEW_AND_CHAT -> 2
+        else -> 1
+    }
+    val expectedTotalItems = state.messages.size + extraStageItems
+
+    LaunchedEffect(expectedTotalItems, state.stage) {
+        if (expectedTotalItems > 0) {
+            listState.animateScrollToItem(expectedTotalItems - 1)
         }
     }
 
@@ -273,14 +280,20 @@ fun AiStudyCoachScreen(
                             ActionButtons(
                                 goalLabel = state.draft.examGoal.ifBlank { "Study" },
                                 onStartStudying = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    coachVm.stopVoiceAndSpeech()
-                                    onApplyPlan(coachVm.buildFinalPlan(startNow = true))
+                                    if (!applyDispatched) {
+                                        applyDispatched = true
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        coachVm.stopVoiceAndSpeech()
+                                        onApplyPlan(coachVm.buildFinalPlan(startNow = true))
+                                    }
                                 },
                                 onSaveGoHome = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    coachVm.stopVoiceAndSpeech()
-                                    onApplyPlan(coachVm.buildFinalPlan(startNow = false))
+                                    if (!applyDispatched) {
+                                        applyDispatched = true
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        coachVm.stopVoiceAndSpeech()
+                                        onApplyPlan(coachVm.buildFinalPlan(startNow = false))
+                                    }
                                 }
                             )
                         }
@@ -628,6 +641,7 @@ private fun AppPickerSection(
         listOf("instagram", "youtube", "snapchat", "facebook", "reddit", "twitter", "x", "threads", "whatsapp", "telegram", "discord", "netflix", "prime", "spotify", "game")
     }
 
+    val selectableCount = remember(apps) { apps.count { !it.isSystemProtected } }
     val displayedApps = remember(apps, searchQuery, selectedMap) {
         val selectable = apps.filter { !it.isSystemProtected }
         val filtered = if (searchQuery.isBlank()) {
@@ -727,6 +741,13 @@ private fun AppPickerSection(
                             )
                         )
                     }
+                }
+                if (searchQuery.isBlank() && selectableCount > displayedApps.size) {
+                    Text(
+                        text = "Showing ${displayedApps.size} of $selectableCount apps — search above or tell the coach to find others.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
                 }
             }
 
@@ -1119,7 +1140,7 @@ private fun CoachInputBar(
                     value = typedText,
                     onValueChange = onTypedTextChange,
                     placeholder = { Text("Type or tap mic to speak...") },
-                    maxLines = 3,
+                    singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { onSendText() }),
                     shape = RoundedCornerShape(16.dp),
